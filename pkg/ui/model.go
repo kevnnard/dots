@@ -19,6 +19,7 @@ import (
 	"github.com/kevnnard/dots/pkg/homepath"
 	"github.com/kevnnard/dots/pkg/manifest"
 	"github.com/kevnnard/dots/pkg/restore"
+	"github.com/kevnnard/dots/pkg/shellsessions"
 	"github.com/kevnnard/dots/pkg/status"
 	"github.com/kevnnard/dots/pkg/transfer"
 )
@@ -497,6 +498,12 @@ func (m Model) startRestore() (tea.Model, tea.Cmd) {
 				line, c.engramFailed = fmt.Sprintf("❌ Claude Code memories not imported: %v", herr), true
 			}
 			c.engram += "\n" + line
+			if line, err := shellsessions.Import(source, home, false); err != nil {
+				c.engram += fmt.Sprintf("\n❌ Gentle Shell sessions not imported: %v", err)
+				c.engramFailed = true
+			} else if line != "" {
+				c.engram += "\n" + line
+			}
 		}
 		return res, err
 	}

@@ -336,6 +336,7 @@ dots sync <device>              # back up, send, dry run on <device>, ask, apply
 dots sync <device> --dry-run    # stop after the remote dry run
 dots sync <device> --yes        # apply without asking
 dots sync <device> --no-install # deploy configs only, install nothing
+dots sync <device> --sessions   # also carry the Gentle Shell sessions
 ```
 
 1. **Backup**: a full backup is staged into a new private folder under `~/.cache/dots` (as `dots backup --out <new folder>`), never the default `~/.cache/dots/backup`. Once the send succeeds, sync removes that folder when it ends, whether the backup is applied, not applied, only dry-run or a later remote step fails. If the backup or the send fails, the folder stays and its path is printed. Nothing else under `~/.cache/dots` is removed.

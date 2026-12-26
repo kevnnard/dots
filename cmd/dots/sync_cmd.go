@@ -30,6 +30,7 @@ func (execStreamer) Stream(out io.Writer, name string, args ...string) error {
 var (
 	syncYesFlag       bool
 	syncDryRunFlag    bool
+	syncSessionsFlag  bool
 	syncNoInstallFlag bool
 
 	syncRunner commandStreamer = execStreamer{}
@@ -61,7 +62,9 @@ and the receive keeps only the 3 newest received backups, as with
 dots backup --receive.
 A dry run that reports problems still asks (default no); with --yes it stops
 instead. --dry-run stops after the remote dry run, --no-install restores the
-configs without --install-packages.
+configs without --install-packages. --sessions also carries the Gentle Shell
+sessions: missing ones are added, continued ones gain their new messages, and
+one that changed on both machines keeps the copy of the receiver.
 
 Works in either direction between macOS and Linux. Both machines need dots and
 Tailscale on the same tailnet, the receiver must be able to read its Taildrop
@@ -107,7 +110,7 @@ func syncDevice(in io.Reader, out io.Writer, device string) error {
 
 	fmt.Fprintf(out, "📦 Staging backup in: %s\n\n", stage)
 	printMissingDefaultPaths(repoDir, m, "")
-	if err := runFullBackup(m, repoDir, stage, false); err != nil {
+	if err := runFullBackup(m, repoDir, stage, syncSessionsFlag, false); err != nil {
 		return kept(err)
 	}
 	fmt.Fprintln(out)
@@ -188,6 +191,7 @@ func confirmApply(in io.Reader, out io.Writer, device string) bool {
 
 func init() {
 	syncCmd.Flags().BoolVar(&syncYesFlag, "yes", false, "Apply on the device without asking")
+	syncCmd.Flags().BoolVar(&syncSessionsFlag, "sessions", false, "Also carry the Gentle Shell sessions")
 	syncCmd.Flags().BoolVar(&syncDryRunFlag, "dry-run", false, "Stop after the remote dry-run")
 	syncCmd.Flags().BoolVar(&syncNoInstallFlag, "no-install", false, "Restore configs only, without --install-packages")
 	rootCmd.AddCommand(syncCmd)

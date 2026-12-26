@@ -62,6 +62,16 @@ Backing up or restoring named apps leaves memories alone.
 | `dots restore --with-config` (no app named, including `--received`) | Adds the memories this machine lacks. A project under the sender's home lands in the same path under this home. An existing memory is never replaced, not even with `--replace-existing`; `MEMORY.md` only gains the entries it lacks. |
 | `--dry-run` | Prints how many memories it would add and writes nothing. |
 
+## Gentle Shell sessions
+
+Optional: `dots sync <device> --sessions`, or `dots backup --sessions` before `--send`. Sessions are not masked, so a key pasted in a chat travels with them, only over your tailnet.
+
+| On the receiver | What happens |
+|:---|:---|
+| The session is missing | It is added, pointing at the same project under this home. |
+| The sender continued it | It gains only the new messages. |
+| It changed on both machines | The receiver keeps its own copy. |
+
 ## Per-system apps and paths
 
 ```yaml
@@ -94,7 +104,7 @@ Supported agent harnesses: Gentle Shell, Claude Code, Codex and Antigravity. Ant
 | claude | settings, MCP, `CLAUDE.md`, skills, agents, commands, output styles, hooks, keybindings | User-level Claude Code configuration. |
 | codex | config, hooks, `AGENTS.md`, rules, skills, and the files `config.toml` and `hooks.json` name (`engram-instructions.md`, `engram-compact-prompt.md`, `herdr-agent-state.sh`) | A restored config must find the files it points to. |
 | gga | `~/.config/gga/config` | Global settings; the rules file stays in each project. |
-| ghostty, herdr, nvim, zed, git, atuin, gh, flashspace, ssh | Unchanged | See `manifest.yaml`. |
+| ghostty, herdr, nvim, zed, git, atuin, gh, ssh | Unchanged | See `manifest.yaml`. |
 
 `<preference>` is one of: `animations`, `background-subagents`, `banner`, `builtin-codemode-optout`, `double-esc-cancel`, `history-capture`, `keymaps`, `models`, `notifications`, `persona`, `profile-fallbacks`, `profiles`, `profiles.export`, `star-prompt`, `vim`, `visual-customization`, `visual-profiles`. The model files (`models`, `profiles`, `profiles.export`, `profile-fallbacks`) hold agent-to-model routing only: their readers reject unknown keys, and they have no account or permission fields.
 

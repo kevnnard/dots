@@ -34,6 +34,7 @@ func (r *inboxRunner) Run(name string, args ...string) ([]byte, error) {
 func runBackup(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	sendFlag, receiveFlag, sha256Flag, intoFlag, outFlag, dotfilesDirFlag = "", false, "", "", "", ""
+	backupSessionsFlag = false
 	// cobra keeps Changed between runs, and --send is dispatched on it.
 	backupCmd.Flags().VisitAll(func(f *pflag.Flag) { f.Changed = false })
 	old := os.Stdout

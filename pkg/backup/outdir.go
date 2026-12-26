@@ -21,6 +21,15 @@ func DefaultOutDir() (string, error) {
 	return filepath.Join(home, ".cache", "dots", "backup"), nil
 }
 
+func ClearStage(stage string) error {
+	for _, name := range []string{"manifest.yaml", "configs"} {
+		if err := os.RemoveAll(filepath.Join(stage, name)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CheckOutsideRepo refuses an output directory that is the repository or
 // inside it, so a backup can never land in a tracked path.
 func CheckOutsideRepo(repoDir, outDir string) error {

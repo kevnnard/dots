@@ -15,16 +15,19 @@ import (
 	"github.com/kevnnard/dots/pkg/engramsync"
 	"github.com/kevnnard/dots/pkg/homepath"
 	"github.com/kevnnard/dots/pkg/manifest"
+	"github.com/kevnnard/dots/pkg/shellsessions"
 	"github.com/kevnnard/dots/pkg/transfer"
 	"github.com/spf13/cobra"
 )
 
 var (
-	outFlag     string
-	sendFlag    string
-	receiveFlag bool
-	sha256Flag  string
-	intoFlag    string
+	outFlag string
+
+	backupSessionsFlag bool
+	sendFlag           string
+	receiveFlag        bool
+	sha256Flag         string
+	intoFlag           string
 
 	// Runs `tailscale file`, replaced by tests.
 	transferRunner transfer.Runner = transfer.ExecRunner{}
@@ -72,7 +75,11 @@ With engram installed, a full backup exports every Engram memory
 (engram export --all) to configs/engram/memories.json in the stage, so --send
 carries it. Without engram this is reported, not a failure. It also stages the
 Claude Code memories (~/.claude/projects/*/memory) in configs/claude-memory;
-conversations do not travel.
+Claude Code conversations do not travel. --sessions also stages the Gentle Shell
+sessions; they are not masked, so any key pasted in a chat travels with them.
+
+A full backup into the default folder starts empty, so files that no longer
+exist here are not sent again. Nothing is deleted on the other machine.
 
 Links into Homebrew casks and formulae are staged as links; --send carries them
 as package references, and restore points them at the package installed on the
@@ -90,6 +97,9 @@ removal is reported in one line.
 
 Or do every step from this machine with dots sync <device>.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if backupSessionsFlag && (sendFlag != "" || receiveFlag || len(args) > 0) {
+			return fmt.Errorf("--sessions needs a full backup: run dots backup --sessions, then dots backup --send <device>")
+		}
 		// Changed, not a non-empty check: --send '' must fail here, never fall
 		// through to the normal backup.
 		if cmd.Flags().Changed("send") {
@@ -135,11 +145,16 @@ Or do every step from this machine with dots sync <device>.`,
 		}
 
 		printMissingDefaultPaths(repoDir, m, "")
-		return runFullBackup(m, repoDir, outDir, true)
+		if outFlag == "" {
+			if err := backup.ClearStage(outDir); err != nil {
+				return err
+			}
+		}
+		return runFullBackup(m, repoDir, outDir, backupSessionsFlag, true)
 	},
 }
 
-func runFullBackup(m *manifest.Manifest, repoDir, outDir string, sendHint bool) error {
+func runFullBackup(m *manifest.Manifest, repoDir, outDir string, sessions, sendHint bool) error {
 	total, err := backup.BackupAll(m, outDir)
 	if err != nil {
 		return err
@@ -179,6 +194,13 @@ func runFullBackup(m *manifest.Manifest, repoDir, outDir string, sendHint bool) 
 	} else {
 		fmt.Println(line)
 	}
+	if sessions {
+		if line, err := exportShellSessions(outDir); err != nil {
+			total.Warnings = append(total.Warnings, fmt.Sprintf("Gentle Shell sessions not exported: %v", err))
+		} else {
+			fmt.Println(line)
+		}
+	}
 
 	fmt.Printf("\n✨ Backup staged. Files processed: %d\n", total.Total)
 	if sendHint {
@@ -200,6 +222,14 @@ func exportClaudeMemories(stage string) (string, error) {
 		return "", err
 	}
 	return claudememory.Export(home, stage)
+}
+
+func exportShellSessions(stage string) (string, error) {
+	home, err := homepath.Current()
+	if err != nil {
+		return "", err
+	}
+	return shellsessions.Export(home, stage)
 }
 
 func stageDiscovered(m *manifest.Manifest, repoDir, outDir string) (*discover.Result, []*backup.Result, error) {
@@ -370,6 +400,7 @@ func runReceive(code, into string) error {
 }
 
 func init() {
+	backupCmd.Flags().BoolVar(&backupSessionsFlag, "sessions", false, "Also stage the Gentle Shell sessions")
 	backupCmd.Flags().StringVar(&outFlag, "out", "", "Staging directory outside the repository (default ~/.cache/dots/backup)")
 	backupCmd.Flags().StringVar(&sendFlag, "send", "", "Send the staged backup to a Tailscale device name")
 	backupCmd.Flags().BoolVar(&receiveFlag, "receive", false, "Receive the backup from the Taildrop inbox: dots backup --receive <code>")

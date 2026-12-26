@@ -13,6 +13,7 @@ import (
 	"github.com/kevnnard/dots/pkg/manifest"
 	"github.com/kevnnard/dots/pkg/packagelink"
 	"github.com/kevnnard/dots/pkg/restore"
+	"github.com/kevnnard/dots/pkg/shellsessions"
 	"github.com/kevnnard/dots/pkg/transfer"
 	"github.com/spf13/cobra"
 )
@@ -68,7 +69,8 @@ says it would import. A missing export or a missing engram is reported, not a
 failure; a failing import makes the command exit nonzero. It also adds the
 Claude Code memories this machine lacks, in the matching project of this home.
 An existing memory is never replaced, not even with --replace-existing;
-MEMORY.md only gains the entries it lacks.
+MEMORY.md only gains the entries it lacks. Gentle Shell sessions, when the
+backup has them, follow the same rule.
 
 Backed-up links stay links. A relative link must stay inside home. A link into
 a Homebrew cask (Caskroom) or formula, dependencies included (Cellar), from any
@@ -167,7 +169,7 @@ the command to check it.`,
 		for _, line := range res.Summary() {
 			fmt.Fprintln(out, line)
 		}
-		var engramErr, claudeErr error
+		var engramErr, claudeErr, sessionsErr error
 		if withConfigFlag && len(args) == 0 {
 			line, err := engramsync.Import(context.Background(), engramOptions(), repoDir, dryRunFlag)
 			if err != nil {
@@ -180,6 +182,13 @@ the command to check it.`,
 				line = fmt.Sprintf("❌ Claude Code memories not imported: %v", claudeErr)
 			}
 			fmt.Fprintln(out, line)
+			line, sessionsErr = importShellSessions(repoDir, dryRunFlag)
+			if sessionsErr != nil {
+				line = fmt.Sprintf("❌ Gentle Shell sessions not imported: %v", sessionsErr)
+			}
+			if line != "" {
+				fmt.Fprintln(out, line)
+			}
 		}
 		if !installPackagesFlag && !dryRunFlag {
 			fmt.Fprintln(out, "\n💡 Tip: run with --install-packages (-i) to execute the planned installs.")
@@ -190,7 +199,7 @@ the command to check it.`,
 		if problems := res.Problems(); len(problems) > 0 {
 			return fmt.Errorf("restore finished with %d problem(s)", len(problems))
 		}
-		return errors.Join(engramErr, claudeErr)
+		return errors.Join(engramErr, claudeErr, sessionsErr)
 	},
 }
 
@@ -200,6 +209,14 @@ func importClaudeMemories(dir string, dryRun bool) (string, error) {
 		return "", err
 	}
 	return claudememory.Import(dir, home, dryRun)
+}
+
+func importShellSessions(dir string, dryRun bool) (string, error) {
+	home, err := homepath.Current()
+	if err != nil {
+		return "", err
+	}
+	return shellsessions.Import(dir, home, dryRun)
 }
 
 // resolveRestoreDir is the dotfiles directory, or with --received the last
