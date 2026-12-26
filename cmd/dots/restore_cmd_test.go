@@ -93,6 +93,8 @@ func newCLIFixture(t *testing.T) *cliFixture {
 	detectSystem = archSystem
 	installProbe = func(name string, _ manifest.AppConfig) bool { return f.installed[name] }
 	installExecutor = f.exec
+	t.Setenv("HOME", filepath.Join(root, "home"))
+	t.Setenv("USERPROFILE", filepath.Join(root, "home"))
 	t.Setenv("DOTFILES_DIR", "")
 	t.Setenv("DOTFILES_REPO_URL", filepath.Join(root, "no-such-remote"))
 	return f
