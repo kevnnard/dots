@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -336,6 +338,12 @@ func isSecret(path string, secretList []string) bool {
 		return true
 	}
 	for _, s := range secretList {
+		if strings.Contains(s, "*") {
+			if ok, _ := filepath.Match(strings.ToLower(s), strings.ToLower(base)); ok {
+				return true
+			}
+			continue
+		}
 		if strings.Contains(path, s) {
 			return true
 		}
@@ -365,6 +373,10 @@ func sanitizeSecretFile(src, destTemplate string) error {
 		}
 	}
 
+	if strings.Contains(string(data), "-----BEGIN ") {
+		return os.WriteFile(destTemplate, []byte(redactedLine), 0644)
+	}
+
 	// Line-by-line fallback for .env / config files
 	out, err := os.Create(destTemplate)
 	if err != nil {
@@ -372,13 +384,17 @@ func sanitizeSecretFile(src, destTemplate string) error {
 	}
 	defer out.Close()
 
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
 	writer := bufio.NewWriter(out)
 
-	for scanner.Scan() {
-		line := scanner.Text()
+	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		line = strings.TrimSuffix(line, "\r")
 		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "#") || trimmed == "" {
+		if strings.HasPrefix(trimmed, "#") && strings.ContainsAny(trimmed, "=:") ||
+			!strings.ContainsAny(trimmed, "=:") && hasOpaqueWord(trimmed) {
+			writer.WriteString(redactedLine)
+			continue
+		}
+		if strings.HasPrefix(trimmed, "#") || trimmed == "" || sectionLine.MatchString(trimmed) {
 			writer.WriteString(line + "\n")
 			continue
 		}
@@ -412,64 +428,102 @@ func sanitizeSecretFile(src, destTemplate string) error {
 			continue
 		}
 
-		if strings.Contains(line, "=") {
-			parts := strings.SplitN(line, "=", 2)
-			key := parts[0]
-			// Write key with placeholder value
-			writer.WriteString(fmt.Sprintf("%s=your_%s_here\n", key, strings.ToLower(strings.TrimSpace(key))))
-		} else {
-			writer.WriteString("# redacted: " + trimmed + "\n")
+		m := settingLine.FindStringSubmatch(line)
+		switch {
+		case m == nil, strings.TrimSpace(m[3]) == "=" && strings.Trim(m[4], "= ") == "":
+			writer.WriteString(redactedLine)
+		case strings.TrimSpace(m[4]) == "":
+			writer.WriteString(line + "\n")
+		default:
+			writer.WriteString(m[1] + m[2] + m[3] + "your_" + strings.ToLower(m[2]) + "_here\n")
 		}
-	}
-
-	if err := scanner.Err(); err != nil {
-		return err
 	}
 
 	return writer.Flush()
 }
 
+const redactedLine = "# redacted\n"
+
+var (
+	sectionLine  = regexp.MustCompile(`^\[[\w .-]+\]$`)
+	settingLine  = regexp.MustCompile(`^(\s*(?:export\s+)?)([A-Za-z_][\w.-]{0,63})(\s*=\s*|:\s+|:$)(.*)$`)
+	secretName   = regexp.MustCompile(`(?i)key|token|secret|auth|pass|pwd|access|refresh|credential|cookie|connection_string`)
+	secretFlag   = regexp.MustCompile(`(?i)^(-[peuH]|--?[\w-]*(key|token|secret|auth|pass|pwd|pat|credential|header|env)[\w-]*)$`)
+	secretInline = regexp.MustCompile(`(?i)(key|token|secret|auth|pass|pwd|credential|cookie)[\w-]*(\s*[=:]\s*|\s+)\S|^[\w-]+=\S`)
+	secretValue  = regexp.MustCompile(`(?i)bearer |://[^/\s]*@|^(lin_api_|sk-|AQ\.|postgres(ql)?://|gh[pousr]_|github_pat_|glpat-|napi_|npm_|xox[a-z]-|AIza|eyJ)`)
+	opaqueValue  = regexp.MustCompile(`^[\w.+=-]{20,}$`)
+	opaqueWord   = regexp.MustCompile(`[\w.+=-]{16,}`)
+	digit        = regexp.MustCompile(`\d`)
+)
+
 func maskJSONValues(val any, keyName string) any {
+	return maskJSON(val, keyName, false)
+}
+
+func maskJSON(val any, keyName string, all bool) any {
 	switch v := val.(type) {
 	case map[string]any:
 		res := make(map[string]any)
 		for k, child := range v {
-			res[k] = maskJSONValues(child, k)
+			lower := strings.ToLower(k)
+			_, nested := child.(map[string]any)
+			res[k] = maskJSON(child, k, all || lower == "env" || lower == "headers" || !nested && secretName.MatchString(k) || nested && secretContainer(k))
 		}
 		return res
 	case []any:
 		var res []any
+		afterFlag := false
 		for _, child := range v {
-			res = append(res, maskJSONValues(child, keyName))
+			text, isText := child.(string)
+			res = append(res, maskJSON(child, keyName, all || afterFlag && isText))
+			afterFlag = isText && !afterFlag && secretFlag.MatchString(text)
 		}
 		return res
 	case string:
-		lowerKey := strings.ToLower(keyName)
-		isSecret := strings.Contains(lowerKey, "key") ||
-			strings.Contains(lowerKey, "token") ||
-			strings.Contains(lowerKey, "secret") ||
-			strings.Contains(lowerKey, "auth") ||
-			strings.Contains(lowerKey, "pass") ||
-			strings.Contains(lowerKey, "access") ||
-			strings.Contains(lowerKey, "refresh") ||
-			strings.Contains(lowerKey, "connection_string") ||
-			strings.HasPrefix(v, "Bearer ") ||
-			strings.HasPrefix(v, "lin_api_") ||
-			strings.HasPrefix(v, "sk-") ||
-			strings.HasPrefix(v, "AQ.") ||
-			strings.HasPrefix(v, "postgresql://") ||
-			strings.HasPrefix(v, "postgres://") ||
-			strings.HasPrefix(v, "ghp_") ||
-			strings.HasPrefix(v, "gho_")
-
-		if isSecret {
-			cleanKey := strings.ToUpper(strings.ReplaceAll(keyName, "-", "_"))
-			return fmt.Sprintf("YOUR_%s_HERE", cleanKey)
+		if v != "" && (all || secretValue.MatchString(v) || secretInline.MatchString(v) || secretURL(v) ||
+			keyName == "args" && opaqueValue.MatchString(v) && digit.MatchString(v)) {
+			return placeholder(keyName)
+		}
+		return v
+	case float64:
+		if all {
+			return placeholder(keyName)
 		}
 		return v
 	default:
 		return v
 	}
+}
+
+func secretContainer(name string) bool {
+	lower := strings.ToLower(name)
+	for _, word := range []string{"token", "secret", "password", "credential", "apikey", "api_key"} {
+		if strings.Contains(lower, word) {
+			return true
+		}
+	}
+	return false
+}
+
+func secretURL(value string) bool {
+	u, err := url.Parse(value)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return false
+	}
+	return u.RawQuery != "" || u.Fragment != "" || hasOpaqueWord(u.Path)
+}
+
+func hasOpaqueWord(text string) bool {
+	for _, word := range opaqueWord.FindAllString(text, -1) {
+		if digit.MatchString(word) {
+			return true
+		}
+	}
+	return false
+}
+
+func placeholder(keyName string) string {
+	return fmt.Sprintf("YOUR_%s_HERE", strings.ToUpper(strings.ReplaceAll(keyName, "-", "_")))
 }
 
 func dumpBrewfile(destDir string) error {
