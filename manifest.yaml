@@ -386,14 +386,6 @@ apps:
             ubuntu:
                 manager: apt
                 package: btop
-    flashspace:
-        description: Flashspace macOS workspace manager settings and profiles
-        profile: core
-        paths:
-            - src: ~/.config/flashspace
-              dest: configs/flashspace
-        exclude:
-            - .DS_Store
     gh:
         description: GitHub CLI configuration and preferences
         profile: core
@@ -554,21 +546,6 @@ apps:
             arch:
                 manager: yay
                 package: mongodb-compass
-    postman:
-        description: Postman API testing platform (optional alternative to Bruno)
-        profile: core
-        optional: true
-        check: [postman, /Applications/Postman.app]
-        install:
-            darwin:
-                manager: brew
-                cask: postman
-            ubuntu:
-                manager: script
-                command: sudo snap install postman
-            arch:
-                manager: yay
-                package: postman-bin
     nvim:
         description: Neovim editor and plugins
         paths:

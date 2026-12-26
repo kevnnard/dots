@@ -94,7 +94,6 @@ Gentleman Homebrew taps are unsupported there.
 | engram | core,ai | brew: `gentleman-programming/tap/engram`, darwin: `gentleman-programming/tap/engram` |  |
 | fastlane | core,mobile | darwin: `fastlane` |  |
 | fd | core | apt: `fd-find`, brew: `fd`, dnf: `fd-find`, pacman: `fd`, winget: `sharkdp.fd` |  |
-| flashspace | core | config-only |  |
 | fnm | core | brew: `fnm`, pacman: `fnm`, winget: `Schniz.fnm` |  |
 | font-caskaydia-cove | core | darwin: `cask font-caskaydia-cove-nerd-font`, pacman: `ttf-cascadia-code-nerd` |  |
 | font-iosevka-term | core | darwin: `cask font-iosevka-term-nerd-font`, pacman: `ttf-iosevkaterm-nerd` |  |
@@ -120,7 +119,6 @@ Gentleman Homebrew taps are unsupported there.
 | ollama | ai (optional) | darwin: `cask ollama`, linux: `script`, pacman: `ollama`, winget: `Ollama.Ollama` |  |
 | openjdk-17 | core,mobile | brew: `openjdk@17`, pacman: `jdk17-openjdk` |  |
 | pnpm | core | brew: `pnpm`, darwin: `pnpm`, linux: `script`, pacman: `pnpm`, scoop: `pnpm`, winget: `pnpm.pnpm` |  |
-| postman | core (optional) | arch: `postman-bin`, darwin: `cask postman`, ubuntu: `script` |  |
 | powerlevel10k | core | brew: `powerlevel10k`, yay: `zsh-theme-powerlevel10k` | zsh |
 | railway | core | brew: `railway`, default: `@railway/cli` | node |
 | ripgrep | core | apt: `ripgrep`, brew: `ripgrep`, dnf: `ripgrep`, pacman: `ripgrep`, winget: `BurntSushi.ripgrep.MSVC` |  |

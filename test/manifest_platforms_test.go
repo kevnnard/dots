@@ -95,7 +95,7 @@ func TestFullPlanResolvesOnEveryPlatform(t *testing.T) {
 		if _, ok := status["ollama"]; ok {
 			t.Errorf("%s: full selection must exclude optional ollama", name)
 		}
-		for _, app := range []string{"flashspace", "ssh", "skills", "brew"} {
+		for _, app := range []string{"ssh", "skills", "brew"} {
 			if status[app] != restore.StatusConfigOnly {
 				t.Errorf("%s: %s = %s, want config-only", name, app, status[app])
 			}
