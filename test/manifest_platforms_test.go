@@ -78,7 +78,7 @@ func TestFullPlanResolvesOnEveryPlatform(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load manifest: %v", err)
 	}
-	macOnly := []string{"cliclick", "mole", "smartwindow", "codexbar", "cocoapods"}
+	macOnly := []string{"cliclick", "mole", "smartwindow", "cocoapods"}
 	for name, sys := range platforms() {
 		steps, err := restore.BuildPlan(m, restore.Select(m, "all"), sys, restore.PlanOptions{WithConfig: true})
 		if err != nil {

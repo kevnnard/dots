@@ -830,12 +830,6 @@ apps:
         requires: [node]
         install:
             default: {manager: npm, package: "@colbymchenry/codegraph"}
-    codexbar:
-        description: Menu bar usage monitor for Codex and Claude (macOS 14+ only)
-        profile: core,ai
-        check: [/Applications/CodexBar.app]
-        install:
-            darwin: {manager: brew, cask: steipete/tap/codexbar}
     dbeaver:
         description: DBeaver Community SQL client
         check: [dbeaver, /Applications/DBeaver.app]

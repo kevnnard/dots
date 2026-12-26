@@ -2,7 +2,6 @@ tap "gentleman-programming/tap", trusted: true
 tap "kevnnard/tap", trusted: true
 tap "ngrok/ngrok", trusted: true
 tap "shopify/shopify", trusted: true
-tap "steipete/tap"
 tap "tw93/tap", trusted: true
 # Run your GitHub Actions locally
 brew "act"
@@ -93,7 +92,6 @@ cask "claude-code"
 # OpenAI's coding agent that runs in your terminal
 cask "codex"
 # Menu bar usage monitor for Codex and Claude
-cask "steipete/tap/codexbar", trusted: true
 # Universal database tool and SQL client
 cask "dbeaver-community"
 # Docker Desktop application (GUI and daemon for macOS)

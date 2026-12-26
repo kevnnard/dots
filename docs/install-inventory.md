@@ -85,7 +85,6 @@ Gentleman Homebrew taps are unsupported there.
 | cocoapods | core,mobile | darwin: `cocoapods` |  |
 | codegraph | core,ai | default: `@colbymchenry/codegraph` | node |
 | codex | core,ai | darwin: `cask codex`, default: `@openai/codex` | node |
-| codexbar | core,ai | darwin: `cask steipete/tap/codexbar` |  |
 | dbeaver | core | darwin: `cask dbeaver-community`, pacman: `dbeaver`, winget: `DBeaver.DBeaver.Community` |  |
 | docker | core | apt: `docker.io`, brew: `docker`, dnf: `moby-engine`, pacman: `docker` |  |
 | docker-compose | core | apt: `docker-compose`, brew: `docker-compose`, dnf: `docker-compose`, pacman: `docker-compose` | docker |

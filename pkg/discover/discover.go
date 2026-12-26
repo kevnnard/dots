@@ -48,7 +48,7 @@ var (
 	both           = []string{"darwin", "linux"}
 	macOS          = []string{"darwin"}
 	linuxOnly      = []string{"linux"}
-	credentialDirs = map[string]bool{"gcloud": true, "configstore": true, "github-copilot": true, "gh-copilot": true, "gh": true, "sunshine": true, "netlify": true, "rclone": true, "glab-cli": true, "hub": true, "doctl": true, "stripe": true}
+	credentialDirs = map[string]bool{"gcloud": true, "configstore": true, "github-copilot": true, "gh-copilot": true, "gh": true, "sunshine": true, "codexbar": true, "netlify": true, "rclone": true, "glab-cli": true, "hub": true, "doctl": true, "stripe": true}
 	linuxConfigs   = map[string]bool{
 		"aether": true, "autostart": true, "dconf": true, "fcitx": true, "fcitx5": true, "foot": true, "glib-2.0": true,
 		"gtk-3.0": true, "gtk-4.0": true, "hypr": true, "hyprland-mimeapps": true, "hyprland-preview-share-picker": true,

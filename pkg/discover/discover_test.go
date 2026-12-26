@@ -289,12 +289,12 @@ func TestCoveredCredentialFolderIsNotListedAsSkipped(t *testing.T) {
 
 func TestConfigOfDeclaredMacOnlyAppIsForMacOnly(t *testing.T) {
 	home := t.TempDir()
-	for _, n := range []string{"mole", "codexbar", "ngrok", "plain"} {
+	for _, n := range []string{"mole", "menuapp", "ngrok", "plain"} {
 		writeFile(t, filepath.Join(home, ".config", n, "config"), "x\n")
 	}
 	m := &manifest.Manifest{Apps: map[string]manifest.AppConfig{
 		"mole":     {Install: map[string]manifest.InstallRecipe{"darwin": {Manager: "brew", Package: "mole"}}},
-		"codexbar": {Install: map[string]manifest.InstallRecipe{"brew": {Manager: "brew", Cask: "steipete/tap/codexbar"}}},
+		"menuapp": {Install: map[string]manifest.InstallRecipe{"brew": {Manager: "brew", Cask: "steipete/tap/menuapp"}}},
 		"ngrok": {Install: map[string]manifest.InstallRecipe{
 			"darwin": {Manager: "brew", Cask: "ngrok/ngrok/ngrok"}, "yay": {Manager: "yay", Package: "ngrok"}}},
 	}}
@@ -303,18 +303,18 @@ func TestConfigOfDeclaredMacOnlyAppIsForMacOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	mac, both := []string{"darwin"}, []string{"darwin", "linux"}
-	want := map[string][]string{"mole": mac, "codexbar": mac, "ngrok": both, "plain": both}
+	want := map[string][]string{"mole": mac, "menuapp": mac, "ngrok": both, "plain": both}
 	for _, it := range res.New {
 		if !reflect.DeepEqual(it.OS, want[it.Name]) {
 			t.Errorf("%s listed for %v, want %v", it.Name, it.OS, want[it.Name])
 		}
 	}
-	for name, w := range map[string][]string{"mole": mac, "codexbar": mac, "ngrok": both} {
+	for name, w := range map[string][]string{"mole": mac, "menuapp": mac, "ngrok": both} {
 		if p := res.Apps[name].Paths; len(p) != 1 || !reflect.DeepEqual(p[0].OS, w) {
 			t.Errorf("%s paths = %+v, want os %v", name, p, w)
 		}
 	}
-	for _, name := range []string{"mole", "codexbar"} {
+	for _, name := range []string{"mole", "menuapp"} {
 		if !reflect.DeepEqual(res.Apps[name].OS, mac) {
 			t.Errorf("%s app os = %v, want %v", name, res.Apps[name].OS, mac)
 		}
@@ -467,8 +467,8 @@ func TestConfigOfDeclaredAppMasksTokenFiles(t *testing.T) {
 }
 
 func TestCommandLineToolLoginsAreSkipped(t *testing.T) {
-	res := discoverHome(t, "netlify/config.json", "rclone/rclone.conf", "glab-cli/config.yml", "hub")
-	if len(res.Configs) != 0 || len(res.Skipped) != 4 {
+	res := discoverHome(t, "codexbar/config.json", "netlify/config.json", "rclone/rclone.conf", "glab-cli/config.yml", "hub")
+	if len(res.Configs) != 0 || len(res.Skipped) != 5 {
 		t.Errorf("configs = %v, skipped = %+v", res.Configs, res.Skipped)
 	}
 }
