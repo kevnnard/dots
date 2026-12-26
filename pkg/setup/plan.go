@@ -25,6 +25,7 @@ func Plan() []Step {
 		{ID: "shell", Title: "Default shell (zsh or bash)"},
 		{ID: "zsh-p10k", Title: "zsh with powerlevel10k"},
 		{ID: "gentle-shell", Title: "Gentle Shell (bundled install)", Guide: "download gentle-shell-installer for your system from https://github.com/Gentleman-Programming/gentle-shell/releases/latest, extract it and run `sh install-gentle-shell.sh` (it asks before changing anything); then restore its configs with `dots restore gentle-shell --received` or `--with-config`", Verify: []string{"gentle-shell", "--version"}},
+		{ID: "gentle-shell-desktop", Title: "Gentle Shell desktop app", Guide: "download it for your system from https://github.com/Gentleman-Programming/gentle-shell-gpui/releases/latest (the .dmg on macOS, the linux tar.gz on Linux) and open it; it updates itself; then restore its themes with `dots restore gentle-shell-desktop --received`"},
 		{ID: "claude", Title: "Claude Code login", Login: true, Command: []string{"claude"}},
 		{ID: "copilot", Title: "Copilot (Neovim) sign-in", Login: true, Command: []string{"nvim"}},
 		{ID: "gh", Title: "GitHub CLI login", Login: true, Command: []string{"gh", "auth", "login"}, Verify: []string{"gh", "auth", "status"}},

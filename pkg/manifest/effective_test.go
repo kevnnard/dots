@@ -68,7 +68,9 @@ func TestEffectiveAddsShippedKeepLocal(t *testing.T) {
 func TestShippedMachineSpecificFilesAreKeepLocal(t *testing.T) {
 	want := map[string]bool{
 		"git ~/.gitconfig": true,
-		"gentle-shell ~/.gentle-shell/agent/subagents.json": true,
+		"gentle-shell ~/.gentle-shell/agent/subagents.json":                   true,
+		"gentle-shell-desktop ~/.local/share/gentle-shell-gpui/settings.json": true,
+		"watts ~/.config/watts/config.toml":                                   true,
 	}
 	m := DefaultManifest()
 	for name, app := range m.Apps {

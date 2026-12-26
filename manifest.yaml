@@ -294,6 +294,26 @@ apps:
         secrets:
             - mcp.json
             - web-search.json
+    gentle-shell-desktop:
+        description: Gentle Shell desktop app preferences and themes (install it with its own installer, see dots setup)
+        profile: core,ai
+        check: [gentle-shell-gpui, /Applications/Gentle Shell.app]
+        paths:
+            - src: ~/.local/share/gentle-shell-gpui/settings.json
+              dest: configs/gentle-shell-desktop/settings.json
+              keep_local: true
+              src_os:
+                darwin: ~/Library/Application Support/gentle-shell-gpui/settings.json
+            - src: ~/.local/share/gentle-shell-gpui/themes
+              dest: configs/gentle-shell-desktop/themes
+              src_os:
+                darwin: ~/Library/Application Support/gentle-shell-gpui/themes
+        exclude:
+            - examples/**
+            - previews/**
+            - GUIDE.md
+            - scene-error.txt
+            - .DS_Store
     herdr:
         description: Herdr terminal workspace and agent process manager
         profile: core,ai
@@ -601,6 +621,7 @@ apps:
             - blobs/**
             - manifests/**
             - '*.bin'
+            - id_*
             - '*.gguf'
         install:
             darwin:
@@ -949,6 +970,8 @@ apps:
             darwin: {manager: brew, package: mole}
     ngrok:
         description: ngrok secure tunnels
+        secrets:
+            - ngrok.yml
         install:
             darwin: {manager: brew, cask: ngrok/ngrok/ngrok}
             yay: {manager: yay, package: ngrok}
@@ -1066,3 +1089,57 @@ apps:
             pacman: {manager: pacman, package: zsh-syntax-highlighting}
             apt: {manager: apt, package: zsh-syntax-highlighting}
             dnf: {manager: dnf, package: zsh-syntax-highlighting}
+    devtrainer:
+        description: Terminal trainer for developers
+        profile: core
+        install:
+            darwin: {manager: brew, package: kevnnard/tap/devtrainer}
+            brew: {manager: brew, package: kevnnard/tap/devtrainer}
+    english-teacher:
+        description: Terminal English teacher
+        profile: core
+        check: [teacher]
+        paths:
+            - src: ~/.config/english-teacher/config.json
+              dest: configs/english-teacher/config.json
+        install:
+            darwin: {manager: brew, package: kevnnard/tap/english-teacher}
+            brew: {manager: brew, package: kevnnard/tap/english-teacher}
+    lgswitch:
+        description: LG monitor input switcher
+        profile: core
+        install:
+            darwin: {manager: brew, package: kevnnard/tap/lgswitch}
+            brew: {manager: brew, package: kevnnard/tap/lgswitch}
+    watts:
+        description: Energy use and electricity cost of your devices
+        profile: core
+        paths:
+            - src: ~/.config/watts/config.toml
+              dest: configs/watts/config.toml
+              keep_local: true
+        install:
+            darwin: {manager: brew, package: kevnnard/tap/watts}
+            brew: {manager: brew, package: kevnnard/tap/watts}
+    whisper-cpp:
+        description: Local speech to text
+        profile: core
+        check: [whisper-cli]
+        install:
+            darwin: {manager: brew, package: whisper.cpp}
+            brew: {manager: brew, package: whisper.cpp}
+    piper:
+        description: Local text to speech
+        profile: ai
+        requires:
+            - uv
+        install:
+            default: {manager: script, command: uv tool install piper-tts}
+    blender:
+        description: Blender 3D suite
+        profile: optional
+        optional: true
+        check: [blender, /Applications/Blender.app]
+        install:
+            darwin: {manager: brew, cask: blender}
+            pacman: {manager: pacman, package: blender}

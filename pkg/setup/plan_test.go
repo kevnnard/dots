@@ -105,3 +105,17 @@ func TestPlanGuidesOnlySupportedHarnesses(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanGuidesGentleShellDesktopInstall(t *testing.T) {
+	steps := Plan()
+	for i, s := range steps {
+		if s.ID != "gentle-shell-desktop" {
+			continue
+		}
+		if s.Login || len(s.Command) != 0 || !strings.Contains(s.Guide, "gentle-shell-gpui/releases/latest") || steps[i-1].ID != "gentle-shell" {
+			t.Errorf("desktop step = %+v after %q", s, steps[i-1].ID)
+		}
+		return
+	}
+	t.Fatal("plan must have a gentle-shell-desktop step")
+}
