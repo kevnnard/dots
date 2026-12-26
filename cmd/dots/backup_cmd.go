@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/kevnnard/dots/pkg/backup"
+	"github.com/kevnnard/dots/pkg/claudememory"
 	"github.com/kevnnard/dots/pkg/discover"
 	"github.com/kevnnard/dots/pkg/engramsync"
+	"github.com/kevnnard/dots/pkg/homepath"
 	"github.com/kevnnard/dots/pkg/manifest"
 	"github.com/kevnnard/dots/pkg/transfer"
 	"github.com/spf13/cobra"
@@ -68,7 +70,9 @@ error is reported and the manifest is staged unchanged.
 
 With engram installed, a full backup exports every Engram memory
 (engram export --all) to configs/engram/memories.json in the stage, so --send
-carries it. Without engram this is reported, not a failure.
+carries it. Without engram this is reported, not a failure. It also stages the
+Claude Code memories (~/.claude/projects/*/memory) in configs/claude-memory;
+conversations do not travel.
 
 Links into Homebrew casks and formulae are staged as links; --send carries them
 as package references, and restore points them at the package installed on the
@@ -170,6 +174,11 @@ func runFullBackup(m *manifest.Manifest, repoDir, outDir string, sendHint bool) 
 	} else {
 		fmt.Println(line)
 	}
+	if line, err := exportClaudeMemories(outDir); err != nil {
+		total.Warnings = append(total.Warnings, fmt.Sprintf("Claude Code memories not exported: %v", err))
+	} else {
+		fmt.Println(line)
+	}
 
 	fmt.Printf("\n✨ Backup staged. Files processed: %d\n", total.Total)
 	if sendHint {
@@ -183,6 +192,14 @@ func runFullBackup(m *manifest.Manifest, repoDir, outDir string, sendHint bool) 
 		}
 	}
 	return nil
+}
+
+func exportClaudeMemories(stage string) (string, error) {
+	home, err := homepath.Current()
+	if err != nil {
+		return "", err
+	}
+	return claudememory.Export(home, stage)
 }
 
 func stageDiscovered(m *manifest.Manifest, repoDir, outDir string) (*discover.Result, []*backup.Result, error) {

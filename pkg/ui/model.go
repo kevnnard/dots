@@ -11,10 +11,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/kevnnard/dots/pkg/backup"
+	"github.com/kevnnard/dots/pkg/claudememory"
 	"github.com/kevnnard/dots/pkg/clean"
 	"github.com/kevnnard/dots/pkg/detector"
 	"github.com/kevnnard/dots/pkg/discover"
 	"github.com/kevnnard/dots/pkg/engramsync"
+	"github.com/kevnnard/dots/pkg/homepath"
 	"github.com/kevnnard/dots/pkg/manifest"
 	"github.com/kevnnard/dots/pkg/restore"
 	"github.com/kevnnard/dots/pkg/status"
@@ -400,6 +402,13 @@ func (m Model) executeAction() (tea.Model, tea.Cmd) {
 		} else {
 			m.Logs = append(m.Logs, StyleMuted.Render(line))
 		}
+		if home, err := homepath.Current(); err != nil {
+			m.Logs = append(m.Logs, StyleWarning.Render(fmt.Sprintf("⚠️  Claude Code memories not exported: %v", err)))
+		} else if line, err := claudememory.Export(home, outDir); err != nil {
+			m.Logs = append(m.Logs, StyleWarning.Render(fmt.Sprintf("⚠️  Claude Code memories not exported: %v", err)))
+		} else {
+			m.Logs = append(m.Logs, StyleMuted.Render(line))
+		}
 		return m, nil
 	}
 	return m.startRestore()
@@ -480,6 +489,14 @@ func (m Model) startRestore() (tea.Model, tea.Cmd) {
 			if ierr != nil {
 				c.engram = fmt.Sprintf("❌ Engram memories not imported: %v", ierr)
 			}
+			home, herr := homepath.Current()
+			if herr == nil {
+				line, herr = claudememory.Import(source, home, false)
+			}
+			if herr != nil {
+				line, c.engramFailed = fmt.Sprintf("❌ Claude Code memories not imported: %v", herr), true
+			}
+			c.engram += "\n" + line
 		}
 		return res, err
 	}

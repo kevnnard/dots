@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/kevnnard/dots/pkg/claudememory"
 	"github.com/kevnnard/dots/pkg/clean"
 	"github.com/kevnnard/dots/pkg/detector"
 	"github.com/kevnnard/dots/pkg/engramsync"
+	"github.com/kevnnard/dots/pkg/homepath"
 	"github.com/kevnnard/dots/pkg/manifest"
 	"github.com/kevnnard/dots/pkg/packagelink"
 	"github.com/kevnnard/dots/pkg/restore"
@@ -62,7 +65,10 @@ A full --with-config restore (no app named) imports the backup's Engram
 memories (configs/engram/memories.json) with engram import; memories already
 present are skipped by engram, so importing twice adds nothing. --dry-run only
 says it would import. A missing export or a missing engram is reported, not a
-failure; a failing import makes the command exit nonzero.
+failure; a failing import makes the command exit nonzero. It also adds the
+Claude Code memories this machine lacks, in the matching project of this home.
+An existing memory is never replaced, not even with --replace-existing;
+MEMORY.md only gains the entries it lacks.
 
 Backed-up links stay links. A relative link must stay inside home. A link into
 a Homebrew cask (Caskroom) or formula, dependencies included (Cellar), from any
@@ -161,12 +167,17 @@ the command to check it.`,
 		for _, line := range res.Summary() {
 			fmt.Fprintln(out, line)
 		}
-		var engramErr error
+		var engramErr, claudeErr error
 		if withConfigFlag && len(args) == 0 {
 			line, err := engramsync.Import(context.Background(), engramOptions(), repoDir, dryRunFlag)
 			if err != nil {
 				engramErr = err
 				line = fmt.Sprintf("❌ Engram memories not imported: %v", err)
+			}
+			fmt.Fprintln(out, line)
+			line, claudeErr = importClaudeMemories(repoDir, dryRunFlag)
+			if claudeErr != nil {
+				line = fmt.Sprintf("❌ Claude Code memories not imported: %v", claudeErr)
 			}
 			fmt.Fprintln(out, line)
 		}
@@ -179,8 +190,16 @@ the command to check it.`,
 		if problems := res.Problems(); len(problems) > 0 {
 			return fmt.Errorf("restore finished with %d problem(s)", len(problems))
 		}
-		return engramErr
+		return errors.Join(engramErr, claudeErr)
 	},
+}
+
+func importClaudeMemories(dir string, dryRun bool) (string, error) {
+	home, err := homepath.Current()
+	if err != nil {
+		return "", err
+	}
+	return claudememory.Import(dir, home, dryRun)
 }
 
 // resolveRestoreDir is the dotfiles directory, or with --received the last

@@ -209,7 +209,8 @@ dots status
 # A manifest from an older dots is not rewritten: backup lists the built-in paths it lacks.
 # It also lists undeclared Homebrew packages and ~/.config entries under "New:" (with the
 # systems each works on) and adds them to the staged manifest only; credential, cache,
-# browser profile, backup copy and over 50 MB folders are listed under "Skipped:". With engram installed, it exports Engram memories.
+# browser profile, backup copy and over 50 MB folders are listed under "Skipped:". With engram installed, it exports Engram memories. Claude Code memories travel too;
+# restore only adds the ones the other machine lacks.
 dots backup
 
 # Stage a single app

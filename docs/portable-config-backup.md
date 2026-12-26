@@ -54,6 +54,14 @@ Skipped:
 
 Backing up or restoring named apps leaves memories alone.
 
+## Claude Code memories
+
+| Step | What happens |
+|:---|:---|
+| `dots backup` (full) | Copies every `~/.claude/projects/<project>/memory` file into `configs/claude-memory`, as private files. Conversations (`*.jsonl`) and links do not travel. Memories are not masked, like the Engram export. |
+| `dots restore --with-config` (no app named, including `--received`) | Adds the memories this machine lacks. A project under the sender's home lands in the same path under this home. An existing memory is never replaced, not even with `--replace-existing`; `MEMORY.md` only gains the entries it lacks. |
+| `--dry-run` | Prints how many memories it would add and writes nothing. |
+
 ## Per-system apps and paths
 
 ```yaml

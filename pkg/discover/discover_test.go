@@ -293,7 +293,7 @@ func TestConfigOfDeclaredMacOnlyAppIsForMacOnly(t *testing.T) {
 		writeFile(t, filepath.Join(home, ".config", n, "config"), "x\n")
 	}
 	m := &manifest.Manifest{Apps: map[string]manifest.AppConfig{
-		"mole":     {Install: map[string]manifest.InstallRecipe{"darwin": {Manager: "brew", Package: "mole"}}},
+		"mole":    {Install: map[string]manifest.InstallRecipe{"darwin": {Manager: "brew", Package: "mole"}}},
 		"menuapp": {Install: map[string]manifest.InstallRecipe{"brew": {Manager: "brew", Cask: "steipete/tap/menuapp"}}},
 		"ngrok": {Install: map[string]manifest.InstallRecipe{
 			"darwin": {Manager: "brew", Cask: "ngrok/ngrok/ngrok"}, "yay": {Manager: "yay", Package: "ngrok"}}},
