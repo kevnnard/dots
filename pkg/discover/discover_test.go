@@ -323,3 +323,172 @@ func TestConfigOfDeclaredMacOnlyAppIsForMacOnly(t *testing.T) {
 		t.Errorf("ngrok app os = %v, want unset", res.Apps["ngrok"].OS)
 	}
 }
+
+func discoverHome(t *testing.T, files ...string) *Result {
+	t.Helper()
+	home := t.TempDir()
+	for _, rel := range files {
+		writeFile(t, filepath.Join(home, ".config", rel), "x\n")
+	}
+	res, err := Run(context.Background(), &manifest.Manifest{}, Options{Home: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+func TestAppProfilesAreSkipped(t *testing.T) {
+	res := discoverHome(t,
+		"chromium/Local State",
+		"google-chrome/Default/Preferences",
+		"orca/Partitions/browser/Cookies",
+		"wezterm/wezterm.lua",
+	)
+	reason := "browser or app profile, not a config"
+	want := []Skip{{"chromium", reason}, {"google-chrome", reason}, {"orca", reason}}
+	if !reflect.DeepEqual(res.Skipped, want) {
+		t.Fatalf("skipped = %+v\nwant %+v", res.Skipped, want)
+	}
+	if len(res.Configs) != 1 || len(res.Configs["wezterm"].Paths) != 1 {
+		t.Errorf("only wezterm must be staged: %+v", res.Configs)
+	}
+}
+
+func TestLargeFoldersAreSkipped(t *testing.T) {
+	home := t.TempDir()
+	for name, size := range map[string]int64{"emulator": maxConfigBytes + 1, "editor": maxConfigBytes} {
+		p := filepath.Join(home, ".config", name, "data", "blob")
+		writeFile(t, p, "")
+		if err := os.Truncate(p, size); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res, err := Run(context.Background(), &manifest.Manifest{}, Options{Home: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Skip{{"emulator", "larger than 50 MB; track it with `dots add` if you need it"}}
+	if !reflect.DeepEqual(res.Skipped, want) {
+		t.Errorf("skipped = %+v\nwant %+v", res.Skipped, want)
+	}
+	if _, ok := res.Configs["editor"]; !ok {
+		t.Error("a folder of exactly the limit must be staged")
+	}
+}
+
+func TestBackupCopiesAreSkipped(t *testing.T) {
+	res := discoverHome(t, "nvim.bak.1787087811/init.lua", "tool.bak/x", "tool.toml.20261111_121809.bk", "bakery/x")
+	want := []Skip{{"nvim.bak.1787087811", "backup copy"}, {"tool.bak", "backup copy"}, {"tool.toml.20261111_121809.bk", "backup copy"}}
+	if !reflect.DeepEqual(res.Skipped, want) {
+		t.Errorf("skipped = %+v\nwant %+v", res.Skipped, want)
+	}
+	if _, ok := res.Configs["bakery"]; !ok {
+		t.Error("bakery is not a backup copy")
+	}
+}
+
+func TestMoreCredentialFoldersAreSkipped(t *testing.T) {
+	res := discoverHome(t, "sunshine/credentials/cakey.pem", "shopify-cli-kit-nodejs/config.json")
+	cred := "may hold credentials"
+	want := []Skip{{"shopify-cli-kit-nodejs", cred}, {"sunshine", cred}}
+	if !reflect.DeepEqual(res.Skipped, want) {
+		t.Errorf("skipped = %+v\nwant %+v", res.Skipped, want)
+	}
+}
+
+func TestLinuxDesktopConfigsAreForLinuxOnly(t *testing.T) {
+	res := discoverHome(t, "hypr/hyprland.lua", "mimeapps.list", "wezterm/wezterm.lua")
+	want := []Item{
+		{Name: "hypr", Kind: "config", OS: []string{"linux"}},
+		{Name: "mimeapps", Kind: "config", OS: []string{"linux"}},
+		{Name: "wezterm", Kind: "config", OS: []string{"darwin", "linux"}},
+	}
+	if !reflect.DeepEqual(res.New, want) {
+		t.Fatalf("new = %+v\nwant %+v", res.New, want)
+	}
+	if !reflect.DeepEqual(res.Apps["hypr"].OS, []string{"linux"}) {
+		t.Errorf("hypr app = %+v", res.Apps["hypr"])
+	}
+}
+
+func TestDiscoveredTokenFilesAreMasked(t *testing.T) {
+	res := discoverHome(t, "mcp/mcp.json", "ngrok/ngrok.yml")
+	for name, file := range map[string]string{"mcp": "mcp.json", "ngrok": "ngrok.yml"} {
+		if !contains(res.Configs[name].Secrets, file) || !contains(res.Apps[name].Secrets, file) {
+			t.Errorf("%s must be masked: %+v", file, res.Configs[name])
+		}
+	}
+}
+
+func TestDeclaredNgrokTokenIsMasked(t *testing.T) {
+	home := t.TempDir()
+	writeFile(t, filepath.Join(home, ".config", "ngrok", "ngrok.yml"), "x\n")
+	res, err := Run(context.Background(), manifest.DefaultManifest(), Options{Home: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !contains(res.Configs["ngrok"].Secrets, "ngrok.yml") {
+		t.Errorf("ngrok.yml must be masked: %+v", res.Configs["ngrok"])
+	}
+}
+
+func TestNestedProfilesAreSkipped(t *testing.T) {
+	res := discoverHome(t,
+		"BraveSoftware/Brave-Browser/Default/Cookies",
+		"BraveSoftware/Brave-Beta/First Run",
+		"vendor/app/Cookies",
+		"mozilla/firefox/ab.default/cookies.sqlite",
+		"vendor3/app/Default/Preferences",
+		"vendor4/app/Session Storage/1.ldb",
+		"themes/dark/Default/theme.toml",
+	)
+	reason := "browser or app profile, not a config"
+	want := []Skip{{"BraveSoftware", reason}, {"mozilla", reason}, {"vendor", reason}, {"vendor3", reason}, {"vendor4", reason}}
+	if !reflect.DeepEqual(res.Skipped, want) {
+		t.Errorf("skipped = %+v\nwant %+v", res.Skipped, want)
+	}
+	if _, ok := res.Configs["themes"]; !ok {
+		t.Error("a nested folder named Default is not a profile by itself")
+	}
+}
+
+func TestConfigOfDeclaredAppMasksTokenFiles(t *testing.T) {
+	home := t.TempDir()
+	writeFile(t, filepath.Join(home, ".config", "blender", "mcp.json"), "{}\n")
+	res, err := Run(context.Background(), manifest.DefaultManifest(), Options{Home: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"mcp.json", "*token*", "*credential*", "*secret*"} {
+		if !contains(res.Configs["blender"].Secrets, name) {
+			t.Errorf("blender secrets lack %q: %v", name, res.Configs["blender"].Secrets)
+		}
+	}
+}
+
+func TestCommandLineToolLoginsAreSkipped(t *testing.T) {
+	res := discoverHome(t, "netlify/config.json", "rclone/rclone.conf", "glab-cli/config.yml", "hub")
+	if len(res.Configs) != 0 || len(res.Skipped) != 4 {
+		t.Errorf("configs = %v, skipped = %+v", res.Configs, res.Skipped)
+	}
+}
+
+func TestLinkedLargeFileIsSkipped(t *testing.T) {
+	home := t.TempDir()
+	big := filepath.Join(home, "big.iso")
+	writeFile(t, big, "")
+	if err := os.Truncate(big, maxConfigBytes+1); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(home, ".config", "tool.toml"), "x\n")
+	if err := os.Symlink(big, filepath.Join(home, ".config", "game.iso")); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Run(context.Background(), &manifest.Manifest{}, Options{Home: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Skipped) != 1 || res.Skipped[0].Name != "game.iso" {
+		t.Errorf("skipped = %+v", res.Skipped)
+	}
+}

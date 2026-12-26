@@ -60,9 +60,10 @@ with the manifest recipes and the repository Brewfiles) and ~/.config entries no
 manifest path covers. Each is added to the staged manifest only, never the
 repository one, with the systems it works on: casks and formulae with only macOS
 bottles or a macOS requirement get os [darwin]; formulae with Linux bottles or
-built from source, taps and configs get [darwin, linux]. The run prints them as a "New:" list. Folders that may hold
-credentials or caches (gcloud, configstore, github-copilot, gh-copilot, gh, any
-name containing "cache") are listed under "Skipped:" and not copied. A discovery
+built from source, taps and configs get [darwin, linux],
+except Linux desktop configs, which get [linux]. The run prints them as a "New:" list. Folders that may hold
+credentials or caches (such as gcloud, gh, rclone or any name containing "cache"),
+browser and app profiles, backup copies and anything over 50 MB are listed under "Skipped:" and not copied. A discovery
 error is reported and the manifest is staged unchanged.
 
 With engram installed, a full backup exports every Engram memory

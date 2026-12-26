@@ -208,8 +208,8 @@ dots status
 # Stage a backup of all apps in ~/.cache/dots/backup (never in the repo, never pushed).
 # A manifest from an older dots is not rewritten: backup lists the built-in paths it lacks.
 # It also lists undeclared Homebrew packages and ~/.config entries under "New:" (with the
-# systems each works on) and adds them to the staged manifest only; credential and cache
-# folders are listed under "Skipped:". With engram installed, it exports Engram memories.
+# systems each works on) and adds them to the staged manifest only; credential, cache,
+# browser profile, backup copy and over 50 MB folders are listed under "Skipped:". With engram installed, it exports Engram memories.
 dots backup
 
 # Stage a single app
@@ -439,7 +439,7 @@ mytool:
 | `os` | path | The same, for one mapping. |
 | `src_os` | path | Per-system source: on a listed system, backup reads from and restore deploys to that source instead of `src`. `dest` is unchanged. |
 
-A full `dots backup` writes these fields itself for what it discovers: casks and formulae with only macOS bottles or a macOS requirement get `os: [darwin]`; formulae with Linux bottles or built from source (such as Go tools from a personal tap), taps and `~/.config` entries get `os: [darwin, linux]`. They go into the staged manifest, never into the repository.
+A full `dots backup` writes these fields itself for what it discovers: casks and formulae with only macOS bottles or a macOS requirement get `os: [darwin]`; formulae with Linux bottles or built from source (such as Go tools from a personal tap), taps and `~/.config` entries get `os: [darwin, linux]`. Linux desktop configs (Hyprland, GTK, systemd user units, ...) get `os: [linux]`. Browser and app profiles, `.bak`/`.bk` copies, folders over 50 MB, and credential and cache folders are skipped and listed with the reason; track one of them on purpose with `dots add`. They go into the staged manifest, never into the repository.
 
 ### Portable home paths
 Absolute home directories are never versioned. `dots backup` stores them as `__HOME__` and `dots restore` expands them for the target machine, so `/Users/you/...` on macOS, `/home/you/...` on Linux and `C:/Users/you/...` on Windows all share the same config. `npm` global recipes install under `~/.local` to avoid `sudo`.
